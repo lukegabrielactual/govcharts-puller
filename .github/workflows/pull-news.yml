@@ -1,0 +1,29 @@
+name: pull
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    concurrency:
+      group: pull-${{ matrix.shard }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: '12'
+          LOOP_MIN: '5'
+          API: ${{ secrets.API_BASE }}
+          INGEST_KEY: ${{ secrets.INGEST_KEY }}
+        run: node pull-news.mjs
